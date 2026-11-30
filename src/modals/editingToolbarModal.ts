@@ -942,12 +942,60 @@ export function quiteFormatbrushes(plugin: editingToolbarPlugin) {
 }
 
 
+const INLINE_FORMAT_WRAPPERS: Array<{ open: RegExp; close: RegExp }> = [
+  { open: /==(?:🔴|🟠|🟡|🟢|🔵|🟣)?$/, close: /^==/ },
+  { open: /\*\*\*$/, close: /^\*\*\*/ },
+  { open: /\*\*$/, close: /^\*\*/ },
+  { open: /\*$/, close: /^\*/ },
+  { open: /~~$/, close: /^~~/ },
+  { open: /`$/, close: /^`/ },
+  { open: /_$/, close: /^_/ },
+];
+
+function expandSelectionToWrappingMarkers(editor: Editor): {
+  from: { line: number; ch: number };
+  to: { line: number; ch: number };
+  expanded: boolean;
+} {
+  const from = { ...editor.getCursor("from") };
+  const to = { ...editor.getCursor("to") };
+  const startLine = editor.getLine(from.line);
+  const endLine = from.line === to.line ? startLine : editor.getLine(to.line);
+  let expanded = false;
+
+  let matched = true;
+  while (matched) {
+    matched = false;
+    const before = startLine.slice(0, from.ch);
+    const after = endLine.slice(to.ch);
+
+    for (const wrapper of INLINE_FORMAT_WRAPPERS) {
+      const openMatch = before.match(wrapper.open);
+      const closeMatch = after.match(wrapper.close);
+      if (openMatch && closeMatch) {
+        from.ch -= openMatch[0].length;
+        to.ch += closeMatch[0].length;
+        expanded = true;
+        matched = true;
+        break;
+      }
+    }
+  }
+
+  return { from, to, expanded };
+}
+
 export function setFormateraser(plugin: editingToolbarPlugin, editor: Editor) {
   // const editor = app.workspace.activeLeaf.view?.editor;
 
   let selectText = editor.getSelection();
   if (!selectText || selectText.trim() === "") {
     return;
+  }
+
+  const { from: rangeStart, to: rangeEnd, expanded } = expandSelectionToWrappingMarkers(editor);
+  if (expanded) {
+    selectText = editor.getRange(rangeStart, rangeEnd);
   }
   //const cursor = editor.getCursor();
   // if (selectText == null || selectText == "") {
@@ -1024,7 +1072,17 @@ export function setFormateraser(plugin: editingToolbarPlugin, editor: Editor) {
   selectText = selectText.replace(/~~([^~]+)~~/g, "$1");
 
   // selectText = selectText.replace(/(\r*\n)+/mg, "\r\n");
-  editor.replaceSelection(selectText);
+  if (expanded) {
+    editor.replaceRange(selectText, rangeStart, rangeEnd);
+    const lines = selectText.split("\n");
+    const newEnd =
+      lines.length === 1
+        ? { line: rangeStart.line, ch: rangeStart.ch + selectText.length }
+        : { line: rangeStart.line + lines.length - 1, ch: lines[lines.length - 1].length };
+    editor.setSelection(rangeStart, newEnd);
+  } else {
+    editor.replaceSelection(selectText);
+  }
 
   //editor.setSelection(cursor);
 
