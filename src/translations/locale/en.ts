@@ -38,6 +38,8 @@ export default {
 'Clear formatting brush ON!\nClick the mouse middle or right key to close the formatting-brush':'Clear formatting brush ON!\nClick the mouse middle or right key to close the formatting-brush',
 'The toolbar is displayed when the mouse moves over it, otherwise it is automatically hidden':'The toolbar is displayed when the mouse moves over it, otherwise it is automatically hidden',
 'Editing Toolbar Auto-hide':'Editing Toolbar Auto-hide',
+'Hide after clicking button':'Hide after clicking button',
+'Automatically hide the following toolbar after clicking a toolbar button.':'Automatically hide the following toolbar after clicking a toolbar button.',
 'Editing Toolbar Centred Display':'Editing Toolbar Centred Display',
 'Whether the toolbar is centred or full-width, the default is full-width.':'Whether the toolbar is centred or full-width, the default is full-width.',
 'Custom Backgroud Color':'Custom Backgroud Color',

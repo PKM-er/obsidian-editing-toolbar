@@ -1500,6 +1500,25 @@ export function editingToolbarPopover(
         return hotkey === "–" ? localizedLabel : `${localizedLabel}(${hotkey})`;
       };
 
+      const updateToolbarVisibilityAfterClick = () => {
+        if (settings.cMenuVisibility == false) {
+          editingToolbar.setCssStyles({ visibility: "hidden" });
+          return;
+        }
+        if (effectiveStyle === "following") {
+          const editor = plugin.commandsManager.getActiveEditor();
+          const hasSelection = editor && editor.somethingSelected();
+          if (settings.hideAfterClick) {
+            plugin.suppressFollowingShowUntil = Date.now() + 300;
+            editingToolbar.setCssStyles({ visibility: "hidden" });
+          } else if (!hasSelection) {
+            editingToolbar.setCssStyles({ visibility: "hidden" });
+          }
+        } else {
+          editingToolbar.setCssStyles({ visibility: "visible" });
+        }
+      };
+
       currentCommands.forEach((item, index) => {
         let tip;
         if ("SubmenuCommands" in item) {
@@ -1567,20 +1586,7 @@ export function editingToolbarPopover(
                       .setTitle(displayTitle)  // 使用翻译函数进行国际化
                       .onClick(() => {
                         app.commands.executeCommandById(subitem.id);
-
-                        // 检查命令执行后是否仍有文本选中
-                        const editor = plugin.commandsManager.getActiveEditor();
-                        const hasSelection = editor && editor.somethingSelected();
-
-                        if (settings.cMenuVisibility == false) {
-                          editingToolbar.setCssStyles({ visibility: "hidden" });
-                        } else if (effectiveStyle === "following") {
-                          if (!hasSelection) {
-                            editingToolbar.setCssStyles({ visibility: "hidden" });
-                          }
-                        } else {
-                          editingToolbar.setCssStyles({ visibility: "visible" });
-                        }
+                        updateToolbarVisibilityAfterClick();
                       });
 
                     applyMenuItemIcon(menuItem, subitem.icon);
@@ -1612,24 +1618,8 @@ export function editingToolbarPopover(
                     .setTooltip(tip)
                     .setClass("menu-item")
                     .onClick(() => {
-
                       app.commands.executeCommandById(subitem.id);
-
-                      // 检查命令执行后是否仍有文本选中
-                      const editor = plugin.commandsManager.getActiveEditor();
-                      const hasSelection = editor && editor.somethingSelected();
-
-                      if (settings.cMenuVisibility == false) {
-                        editingToolbar.setCssStyles({ visibility: "hidden" });
-                      } else if (effectiveStyle === "following") {
-                        // For the following toolbar, only show when there is a selection.
-                        if (!hasSelection) {
-                          editingToolbar.setCssStyles({ visibility: "hidden" });
-                        }
-                      } else {
-                        editingToolbar.setCssStyles({ visibility: "visible" });
-                      }
-
+                      updateToolbarVisibilityAfterClick();
                     });
                   if (index < settings.cMenuNumRows) {
                     if (effectiveStyle !== "top")
@@ -2091,22 +2081,7 @@ export function editingToolbarPopover(
             tip = getLocalizedTooltip(item.name, hotkey);
             button.setTooltip(tip).onClick(() => {
               app.commands.executeCommandById(item.id);
-
-              // 检查命令执行后是否仍有文本选中
-              const editor = plugin.commandsManager.getActiveEditor();
-              const hasSelection = editor && editor.somethingSelected();
-
-              if (settings.cMenuVisibility == false) {
-                editingToolbar.setCssStyles({ visibility: "hidden" });
-              } else if (effectiveStyle === "following") {
-                // For the following toolbar, only show when there is a selection.
-                if (!hasSelection) {
-                  editingToolbar.setCssStyles({ visibility: "hidden" });
-                }
-              } else {
-                editingToolbar.setCssStyles({ visibility: "visible" });
-              }
-
+              updateToolbarVisibilityAfterClick();
             });
 
             button.setClass("editingToolbarCommandItem");
