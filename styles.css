@@ -1538,6 +1538,14 @@ body[data-editing-toolbar-ai-busy="true"]
   transform: none;
   z-index: var(--layer-status-bar);
 }
+.editing-toolbar-snapshot-spacer {
+  box-sizing: border-box;
+  flex: 0 0 auto;
+  height: var(--editing-toolbar-snapshot-height);
+  margin-top: var(--editing-toolbar-snapshot-margin-top);
+  margin-bottom: var(--editing-toolbar-snapshot-margin-bottom);
+  pointer-events: none;
+}
 #editingToolbarModalBar ~.excalidraw .FixedSideContainer_side_top
 {
   top: 38px;

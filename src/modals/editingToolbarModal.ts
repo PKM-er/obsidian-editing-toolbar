@@ -15,6 +15,7 @@ import { AI_TOOLBOX_ACTIONS } from "src/ai/toolboxActions";
 import { DEFAULT_REWRITE_ACTIONS, type RewriteInstruction } from "src/ai/types";
 
 let activeDocument: Document;
+const toolbarSnapshotSpacerClass = "editing-toolbar-snapshot-spacer";
 
 // 定义视图类型到目标DOM选择器的映射
 const viewTypeToSelectorMap: { [key: string]: string } = {
@@ -79,6 +80,7 @@ export function collectToolbarDocuments(): Document[] {
 function clearToolbarsInDocument(root: ParentNode) {
   const toolbars = root.querySelectorAll(".editingToolbarModalBar");
   const popovers = root.querySelectorAll(".editingToolbarPopoverBar");
+  removeToolbarSnapshotSpacers(root);
 
   toolbars.forEach((element) => {
     if (element.firstChild) {
@@ -98,6 +100,9 @@ function clearToolbarsInDocument(root: ParentNode) {
 // 幂等守卫：同一容器内只允许存在一个同样式工具栏，插入前先移除旧实例。
 // 防止任何调用路径（如 resize 重建）在旧实例未清理时再次插入，造成工具栏堆叠。
 function removeExistingToolbarBars(container: ParentNode, style: ToolbarStyleKey) {
+  if (style === "top") {
+    removeToolbarSnapshotSpacers(container);
+  }
   container
     .querySelectorAll(`.editingToolbarModalBar[data-toolbar-style="${style}"]`)
     .forEach((element) => element.remove());
@@ -118,6 +123,28 @@ export function resetToolbar(plugin?: editingToolbarPlugin) {
   }
 }
 
+function removeToolbarSnapshotSpacers(root: ParentNode) {
+  root.querySelectorAll(`.${toolbarSnapshotSpacerClass}`).forEach((spacer) => spacer.remove());
+}
+
+function preserveTopToolbarSpace(toolbar: HTMLElement) {
+  const styles = toolbar.ownerDocument.defaultView?.getComputedStyle(toolbar);
+  if (!styles || styles.display === "none") return;
+  if (styles.position === "absolute" || styles.position === "fixed") return;
+
+  const height = toolbar.getBoundingClientRect().height;
+  if (height === 0) return;
+
+  // 保留工具栏的实际高度和竖直外边距，快照只会收录空占位。
+  const spacer = toolbar.ownerDocument.win.createDiv();
+  spacer.className = toolbarSnapshotSpacerClass;
+  spacer.setAttribute("aria-hidden", "true");
+  spacer.style.setProperty("--editing-toolbar-snapshot-height", `${height}px`);
+  spacer.style.setProperty("--editing-toolbar-snapshot-margin-top", styles.marginTop);
+  spacer.style.setProperty("--editing-toolbar-snapshot-margin-bottom", styles.marginBottom);
+  toolbar.before(spacer);
+}
+
 /**
  * 退出/失焦时隐藏所有工具栏（不销毁）：Obsidian 1.15.x 会把当前 DOM 序列化为
  * 启动快照，下次启动以冻结 iframe 先行展示。序列化器（gle）只保留有布局盒的
@@ -125,11 +152,16 @@ export function resetToolbar(plugin?: editingToolbarPlugin) {
  * visibility 继承，造成按钮散落错位（issue #376）。
  * 因此必须用 display:none（无布局盒，序列化器跳过整棵子树），而不是 visibility。
  */
-export function hideToolbarsForSnapshot() {
+export function hideToolbarsForSnapshot(preserveLayout = false) {
   collectToolbarDocuments().forEach((doc) => {
     doc
       .querySelectorAll<HTMLElement>(".editingToolbarModalBar, .editingToolbarPopoverBar")
-      .forEach((el) => el.setCssStyles({ display: "none" }));
+      .forEach((el) => {
+        if (preserveLayout && el.matches('.editingToolbarModalBar[data-toolbar-style="top"]')) {
+          preserveTopToolbarSpace(el);
+        }
+        el.setCssStyles({ display: "none" });
+      });
   });
 }
 
@@ -139,6 +171,7 @@ export function restoreToolbarsAfterSnapshot() {
     doc
       .querySelectorAll<HTMLElement>(".editingToolbarModalBar, .editingToolbarPopoverBar")
       .forEach((el) => el.setCssStyles({ display: "" }));
+    removeToolbarSnapshotSpacers(doc);
   });
 }
 

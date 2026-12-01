@@ -678,8 +678,8 @@ this.app.workspace.onLayoutReady(async () => {
       hookWindow.__editingToolbarSnapshotHook = () => hideToolbarsForSnapshot();
       window.addEventListener("beforeunload", hookWindow.__editingToolbarSnapshotHook);
     }
-    // 失焦 2 秒后的快照路径：失焦即隐藏，聚焦后恢复布局盒，可见性交给 handleeditingToolbar
-    this.registerDomEvent(window, "blur", () => hideToolbarsForSnapshot());
+    // 失焦后的快照路径：隐藏工具栏按钮时保留顶部栏占位，避免正文跳动。
+    this.registerDomEvent(window, "blur", () => hideToolbarsForSnapshot(true));
     this.registerDomEvent(window, "focus", () => {
       restoreToolbarsAfterSnapshot();
       this.handleeditingToolbar();
