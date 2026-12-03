@@ -2,6 +2,30 @@
 
 > The Chinese changelog lives in [CHANGELOG.md](CHANGELOG.md). This file mirrors it in English; the plugin shows whichever matches your Obsidian language.
 
+## 4.1.15 (2026-12-03)
+### Fixed content jumping when the window loses focus (issue #391)
+- The top toolbar is an in-flow element, so hiding it with `display: none` on blur
+  removed the height it occupies and shifted the note content; it snapped back on
+  focus. The toolbar itself is no longer hidden on blur — only the absolutely
+  positioned dropdown contents are hidden inline (no effect on the toolbar's space)
+  and restored on focus, handing control back to `:hover`.
+### Fixed the top toolbar disappearing in popout windows (issue #393)
+- The old blur handler hid toolbars in every document, including popouts, while the
+  matching focus listener only existed on the main window, so a popout toolbar could
+  never be restored. Blur no longer hides toolbars and only touches the main
+  document; popouts are unaffected.
+### Adopted #379: collapsed dropdown items leave layout, fixing the scattered buttons caused by startup-snapshot parsing (issue #377)
+- Collapsed dropdowns kept a layout box, so the serialized snapshot contained
+  `<button class="menu-item">` nested inside an outer `<button>` (invalid HTML); when
+  the snapshot iframe re-parsed it, the structure broke and buttons scattered into
+  workspace containers. That was the remaining path (start with the plugin disabled
+  → enable mid-session → restart).
+- Items of a collapsed dropdown now get `display: none` (after the usual 0.15 s close
+  delay), so the serializer skips them and the snapshot parses correctly. Thanks to
+  @hamzamrtn for the root-cause analysis and the fix.
+- The beforeunload hide is kept as a fallback for the quit path, plus a 5 s restore
+  in case the quit gets cancelled.
+
 ## 4.1.14 (2026-11-20)
 ### Fixed the startup-screen scatter reappearing on the first restart after disabling and re-enabling the plugin (issue #376 follow-up)
 - Disabling and re-enabling the plugin mid-session re-registered the beforeunload
