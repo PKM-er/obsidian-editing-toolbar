@@ -665,24 +665,43 @@ this.app.workspace.onLayoutReady(async () => {
       this.app.workspace.on("editor-menu", this.handleEditorContextMenu)
           // 判断光标是否在有序列表行（简单匹配数字开头）
     );
-    // Obsidian 1.15.x 会在窗口失焦 2 秒后与退出/重载的 beforeunload 时把当前 DOM
-    // 序列化为启动快照，下次启动以冻结 iframe 先行展示。序列化 DOM 在 iframe 里的
-    // 解析结构会破坏工具栏嵌套，按钮散落各容器且脱离 visibility 继承（issue #376）。
-    // beforeunload 钩子必须先于 Obsidian 的快照保存监听执行：插件首次加载早于
-    // registerQuitHook，但会话中途"禁用→重新启用"会把重新注册的监听排到后面。
-    // 因此钩子按窗口只注册一次、跨禁用/启用周期保留（不随插件卸载移除），
-    // 保证无论何时退出，隐藏逻辑都先于快照序列化。
-    // 快照 iframe 是冻结画面、不可交互，展示工具栏没有任何意义。
+    // Obsidian 1.15.x 会在退出/重载的 beforeunload 时把当前 DOM 序列化为启动快照，
+    // 下次启动以冻结 iframe 先行展示。beforeunload 钩子必须先于 Obsidian 的快照保存
+    // 监听执行：插件在启动时加载会早于 registerQuitHook 注册，但会话中途启用插件时
+    // 会排到后面。因此钩子按窗口只注册一次、跨禁用/启用周期保留（不随插件卸载移除），
+    // 能抢先时就把工具栏移出快照；抢先不了时由 CSS 保证快照仍可正确解析（见 styles.css
+    // 折叠下拉项 display:none 规则）。
+    //
+    // 不在 blur 时隐藏：顶部工具栏是流内元素，隐藏会移除它占用的高度、导致正文跳动
+    // （issue #391）；且 blur 会作用于所有文档，popout 窗口的工具栏会因此永久隐藏
+    // （issue #393）。失焦 2 秒后的快照路径由上述 CSS 规则兜底，无需隐藏工具栏。
     const hookWindow = window as unknown as { __editingToolbarSnapshotHook?: () => void };
     if (!hookWindow.__editingToolbarSnapshotHook) {
-      hookWindow.__editingToolbarSnapshotHook = () => hideToolbarsForSnapshot();
+      hookWindow.__editingToolbarSnapshotHook = () => {
+        hideToolbarsForSnapshot();
+        // 退出可能被其他插件/保存流程取消：届时页面不会销毁，定时恢复显示，
+        // 避免工具栏永久停留在 display:none。
+        window.setTimeout(() => restoreToolbarsAfterSnapshot(), 5000);
+      };
       window.addEventListener("beforeunload", hookWindow.__editingToolbarSnapshotHook);
     }
-    // 失焦 2 秒后的快照路径：失焦即隐藏，聚焦后恢复布局盒，可见性交给 handleeditingToolbar
-    this.registerDomEvent(window, "blur", () => hideToolbarsForSnapshot());
+    // 失焦 2 秒后 Obsidian 会保存快照：若此刻鼠标正悬停在某个下拉按钮上，
+    // 折叠菜单项会保持可见并进入快照（<button> 内嵌 <button> 会破坏解析）。
+    // 失焦时把下拉内容内联隐藏，聚焦时移除内联样式交还给 CSS 的 :hover 规则。
+    // 只操作主文档（快照只序列化主窗口），不作用于 popout；下拉内容是绝对定位，
+    // 隐藏不影响工具栏占位高度，正文不会跳动（issue #391/#393）。
+    const snapshotDropdownItems =
+      '.editingToolbarModalBar button[class^=editingToolbarCommandsubItem] > .subitem > *, ' +
+      '.editingToolbarPopoverBar button[class^=editingToolbarCommandsubItem] > .subitem > *';
+    this.registerDomEvent(window, "blur", () => {
+      document.querySelectorAll<HTMLElement>(snapshotDropdownItems).forEach((el) => {
+        el.setCssStyles({ display: "none" });
+      });
+    });
     this.registerDomEvent(window, "focus", () => {
-      restoreToolbarsAfterSnapshot();
-      this.handleeditingToolbar();
+      document.querySelectorAll<HTMLElement>(snapshotDropdownItems).forEach((el) => {
+        el.style.removeProperty("display");
+      });
     });
     this.registerEvent(
       this.app.workspace.on("canvas:node-menu", this.handleCanvasNodeContextMenu)
