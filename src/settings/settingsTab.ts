@@ -558,6 +558,19 @@ export class editingToolbarSettingTab extends PluginSettingTab {
       });
     }
 
+    if (editingStyle === 'following') {
+      definitions.push({
+        name: t('Hide after clicking button'),
+        aliases: [t('Auto-hide'), t('Hide Toolbar')],
+        desc: t('Automatically hide the following toolbar after clicking a toolbar button.'),
+        render: (setting: Setting) => setting.addToggle((toggle) => toggle.setValue(this.plugin.settings.hideAfterClick)
+          .onChange(async (value) => {
+            this.plugin.settings.hideAfterClick = value;
+            await this.plugin.saveSettings();
+          })),
+      });
+    }
+
     definitions.push(
       this.createDeclarativeAppearanceColorDefinition('Toolbar Theme', [t('Theme'), t('Preset Theme')], (setting) => {
         const style = (this.plugin.appearanceEditStyle) || editingStyle;
@@ -1224,6 +1237,16 @@ export class editingToolbarSettingTab extends PluginSettingTab {
           .setButtonText(t('Settings'))
           .onClick(() => {
             new openSlider(this.app, this.plugin).open();
+          }));
+    }
+    if (editingStyle === "following") {
+      new Setting(appearanceSettingContainer)
+        .setName(t('Hide after clicking button'))
+        .setDesc(t('Automatically hide the following toolbar after clicking a toolbar button.'))
+        .addToggle(toggle => toggle.setValue(this.plugin.settings?.hideAfterClick)
+          .onChange((value) => {
+            this.plugin.settings.hideAfterClick = value;
+            void this.plugin.saveSettings();
           }));
     }
     // Color settings

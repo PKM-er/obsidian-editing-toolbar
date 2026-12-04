@@ -141,6 +141,7 @@ export default class editingToolbarPlugin extends Plugin {
 
   // resize 防抖：只保留最后一次调度的重排/重建
   private resizeRelayoutTimer: number | null = null;
+  public suppressFollowingShowUntil = 0;
 
   // Obsidian 1.15.x 启动时先展示工作区，启动完成才移除 .app-container 上的
   // mod-starting 类。在这个窗口里创建流内工具栏会被用户看到并扰动布局（issue #376），
@@ -1796,6 +1797,13 @@ updateCurrentCommands(commands: Command[], style?: string): void {
     } else {
       this.registerDomEvent(container, "mouseup", (e) => {
         if (e.button !== 1) {
+          const target = e.target as HTMLElement | null;
+          if (
+            this.settings.hideAfterClick &&
+            target?.closest(".editingToolbarModalBar, .editingToolbarPopoverBar, .editing-toolbar-dropdown-menu")
+          ) {
+            return;
+          }
           debouncedHandleTextSelection();
         }
       });
@@ -2002,6 +2010,7 @@ updateCurrentCommands(commands: Command[], style?: string): void {
 
   private handleTextSelection() {
     if (!this.isView()) return;
+    if (Date.now() < this.suppressFollowingShowUntil) return;
 
     const cmEditor = this.commandsManager.getActiveEditor();
     if (!cmEditor?.hasFocus()) return;
