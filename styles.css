@@ -1480,12 +1480,12 @@ body[data-editing-toolbar-ai-busy="true"]
 }
 
 
-/* Keep the floating color palettes connected to their triggers while hovering. */
-#editingToolbarModalBar[data-toolbar-style="following"] button.editingToolbarCommandsubItem-font-color {
+/* Keep the top and floating color palettes connected to their triggers while hovering. */
+#editingToolbarModalBar:is([data-toolbar-style="following"], [data-toolbar-style="top"]) button.editingToolbarCommandsubItem-font-color {
   position: relative;
 }
 
-#editingToolbarModalBar[data-toolbar-style="following"] button.editingToolbarCommandsubItem-font-color > .subitem {
+#editingToolbarModalBar:is([data-toolbar-style="following"], [data-toolbar-style="top"]) button.editingToolbarCommandsubItem-font-color > .subitem {
   inset: 100% auto auto 50%;
   transform: translateX(-50%);
   border: 0;
@@ -1493,21 +1493,21 @@ body[data-editing-toolbar-ai-busy="true"]
   transition: visibility 0s linear 300ms;
 }
 
-#editingToolbarModalBar[data-toolbar-style="following"] button.editingToolbarCommandsubItem-font-color:is(:nth-last-child(1), :nth-last-child(2)) > .subitem {
+#editingToolbarModalBar:is([data-toolbar-style="following"], [data-toolbar-style="top"]) button.editingToolbarCommandsubItem-font-color:is(:nth-last-child(1), :nth-last-child(2)) > .subitem {
   inset-inline: auto 0;
   transform: none;
 }
 
-#editingToolbarModalBar[data-toolbar-style="following"] button.editingToolbarCommandsubItem-font-color:is(:first-child, :nth-child(2)) > .subitem {
+#editingToolbarModalBar:is([data-toolbar-style="following"], [data-toolbar-style="top"]) button.editingToolbarCommandsubItem-font-color:is(:first-child, :nth-child(2)) > .subitem {
   inset-inline: 0 auto;
   transform: none;
 }
 
-#editingToolbarModalBar[data-toolbar-style="following"] button.editingToolbarCommandsubItem-font-color:hover > .subitem {
+#editingToolbarModalBar:is([data-toolbar-style="following"], [data-toolbar-style="top"]) button.editingToolbarCommandsubItem-font-color:hover > .subitem {
   transition: none;
 }
 
-#editingToolbarModalBar[data-toolbar-style="following"] button.editingToolbarCommandsubItem-font-color > .subitem > .x-color-picker-wrapper {
+#editingToolbarModalBar:is([data-toolbar-style="following"], [data-toolbar-style="top"]) button.editingToolbarCommandsubItem-font-color > .subitem > .x-color-picker-wrapper {
   position: relative;
   inset: auto;
   transform: none;
