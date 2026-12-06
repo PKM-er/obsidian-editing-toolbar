@@ -1,4 +1,5 @@
 import type editingToolbarPlugin from "src/plugin/main";
+import { EditorView } from "@codemirror/view";
 import { App, Notice, requireApiVersion, ItemView, ButtonComponent, WorkspaceParent, WorkspaceWindow, WorkspaceParentExt, Menu, setIcon, Platform } from "obsidian";
 import { backcolorpicker, colorpicker, safeSetInnerHTML } from "src/util/util";
 import { t } from "src/translations/helper";
@@ -1123,11 +1124,59 @@ export function createFollowingbar(
   }
 }
 
+
+function positionToolbarForTableCell(
+  toolbar: HTMLElement,
+  editorRect: DOMRect,
+  toolbarWidth: number,
+  toolbarHeight: number,
+): boolean {
+  const doc = toolbar.ownerDocument;
+  const cellEditor = doc.activeElement?.closest<HTMLElement>(".cm-table-widget .cm-editor");
+  const viewport = doc.defaultView;
+  if (!cellEditor || !viewport) return false;
+
+  // The main editor reports the table widget bounds for a selection inside a cell.
+  const cellView = EditorView.findFromDOM(cellEditor);
+  if (!cellView) return false;
+  const { from, to, empty } = cellView.state.selection.main;
+  if (empty) return false;
+
+  const start = cellView.coordsAtPos(from, 1);
+  const end = cellView.coordsAtPos(to, -1);
+  if (!start || !end) return false;
+
+  const leftMargin = Math.max(0, editorRect.left);
+  const rightMargin = 12;
+  const paneMaxLeft = Math.min(editorRect.right, viewport.innerWidth) - toolbarWidth - rightMargin;
+  const windowMaxLeft = Math.max(0, viewport.innerWidth - toolbarWidth - rightMargin);
+  const fitsInPane = paneMaxLeft >= leftMargin;
+  const left = Math.max(
+    fitsInPane ? leftMargin : 0,
+    Math.min(start.left - 28, fitsInPane ? paneMaxLeft : windowMaxLeft),
+  );
+
+  const above = start.top - toolbarHeight - 10;
+  const below = end.bottom + 10;
+  const viewportMaxTop = Math.max(0, viewport.innerHeight - toolbarHeight);
+  const top = Math.max(0, Math.min(above >= editorRect.top ? above : below, viewportMaxTop));
+
+  const parent = toolbar.offsetParent;
+  const parentRect = parent?.getBoundingClientRect();
+  const originX = parentRect ? parentRect.left + parent.clientLeft - parent.scrollLeft : 0;
+  const originY = parentRect ? parentRect.top + parent.clientTop - parent.scrollTop : 0;
+  toolbar.style.left = `${left - originX}px`;
+  toolbar.style.top = `${top - originY}px`;
+  return true;
+}
+
 // 新增：计算并设置工具栏位置的辅助函数
 function positionToolbar(toolbar: HTMLElement, editor: Editor) {
   const editorRect = editor.containerEl.getBoundingClientRect();
   const toolbarWidth = toolbar.offsetWidth;
   const toolbarHeight = toolbar.offsetHeight;
+
+  if (positionToolbarForTableCell(toolbar, editorRect, toolbarWidth, toolbarHeight)) return;
 
   const rightMargin = 12;
   const windowWidth = toolbar.ownerDocument.defaultView?.innerWidth ?? window.innerWidth;
