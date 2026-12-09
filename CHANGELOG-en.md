@@ -2,6 +2,33 @@
 
 > The Chinese changelog lives in [CHANGELOG.md](CHANGELOG.md). This file mirrors it in English; the plugin shows whichever matches your Obsidian language.
 
+## 4.1.16 (2026-12-09)
+### Fixed the color palette closing before the pointer reaches a swatch in the top and Following toolbars (issues #397, #399)
+- There was a gap between the palette and its trigger button; crossing it dropped the
+  button's `:hover` and closed the palette. The palette is now anchored to the lower
+  edge of its button, aligned inward at either end of the toolbar, and keeps a 300 ms
+  close grace period.
+- The collapsed-dropdown `display: none` delay was also aligned from 150 ms to 300 ms:
+  previously the palette collapsed to zero size first, making the 300 ms grace period
+  useless and slow diagonal movements still fail.
+- Verified on Obsidian 1.15.1: a 12-step slow diagonal move to a swatch keeps the
+  palette open the whole way and the swatch can be clicked.
+- Thanks to @Zombiehamser (PR #400).
+### Fixed Following Toolbar positioning for selections inside Markdown table cells (issue #401)
+- Table cells have their own CodeMirror editor; the main editor reports the bounds of
+  the whole table widget, so the toolbar could appear far from the selection or outside
+  the window.
+- Cell selections now use the cell view's real coordinates, place the toolbar above the
+  selection when there is room (below otherwise), and constrain it to the editor pane
+  or the window.
+- Thanks to @Zombiehamser (PR #402).
+### Fixed submenu items having no hover highlight
+- The `.menu-item` rule setting `background-color: transparent` was more specific than
+  the generic `button:hover` rule, so items such as H1/H5 never showed a hover
+  background.
+- The transparent background now applies only while not hovered; hovering restores the
+  theme's hover highlight.
+
 ## 4.1.15 (2026-12-03)
 ### Fixed content jumping when the window loses focus (issue #391)
 - The top toolbar is an in-flow element, so hiding it with `display: none` on blur
