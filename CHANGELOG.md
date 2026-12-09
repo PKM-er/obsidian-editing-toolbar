@@ -1,6 +1,23 @@
 # Changelog
 
 ## 4.1.16 (2026-12-09)
+### 修复二级菜单项 hover 无高亮背景
+.menu-item 的 background-color: transparent 规则（含 :not(.editingToolbar-Divider-Line)）
+优先级高于通用的 button:hover 背景规则，导致 H1/H5 等二级菜单项悬停时始终透明。
+将透明背景限定为 :not(:hover)，悬停时交还给 hover 规则。实测 Obsidian 1.15.1：
+悬停 H1 背景变为主题的 --background-modifier-hover 色，未悬停时仍透明。
+### 对齐折叠下拉项的 display 收起延迟到 300ms，修复色板在按钮与面板之间丢失 hover（#397/#399）
+PR #400 给色板加了 300ms 的 visibility 宽限期，但 #379 的折叠项 display:none
+延迟只有 150ms，面板会先塌缩成 0 尺寸、指针无法再 hover 回来。把延迟对齐到
+300ms 后，慢速斜向移动进入色块时面板保持展开。实测 Obsidian 1.15.1：12 步
+斜向移动全程 visible，色块可点击。
+### 修复表格单元格选区时跟随工具栏定位错误（#401，感谢 @Zombiehamser）
+### 修复顶部/跟随工具栏色板 hover 间隙导致面板消失（#399/#397，感谢 @Zombiehamser）
+* fix: keep following toolbar color palettes open on hover
+* fix: keep top toolbar color palettes open on hover
+
+
+## 4.1.16 (2026-12-09)
 ### 修复顶部/跟随工具栏的色板在鼠标移向色块时提前关闭（issue #397、#399）
 - 色板与触发按钮之间存在间隙，指针经过间隙时按钮丢失 :hover，面板随即收起。
   现在色板对齐按钮下沿、按钮位于工具栏两端时向内对齐，并保留 300ms 关闭宽限期
