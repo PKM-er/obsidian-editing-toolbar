@@ -607,11 +607,16 @@ button[class^=editingToolbarCommandsubItem]::after {
 }
 
 :is(#editingToolbarModalBar, #editingToolbarPopoverBar) button[class^=editingToolbarCommandsubItem]>.subitem button.menu-item:not(.editingToolbar-Divider-Line) {
-  background-color: transparent;
   line-height: 2em;
   display: inline-flex;
   box-shadow: none;
   align-items: center;
+}
+
+/* 透明背景只用于未悬停状态。若写在上面这条规则里，它的优先级高于 :hover 规则，
+   会导致二级菜单项 hover 时始终没有高亮背景。 */
+:is(#editingToolbarModalBar, #editingToolbarPopoverBar) button[class^=editingToolbarCommandsubItem]>.subitem button.menu-item:not(.editingToolbar-Divider-Line):not(:hover) {
+  background-color: transparent;
 }
 
 
