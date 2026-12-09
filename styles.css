@@ -1637,7 +1637,9 @@ transition: none;
    Same specificity as the rule above, so it must stay after it. */
 body :is(#editingToolbarModalBar#editingToolbarModalBar, #editingToolbarPopoverBar#editingToolbarPopoverBar) button[class^=editingToolbarCommandsubItem]:not(:hover):not(.editingToolbar-Divider-Line) > .subitem > * {
 display: none;
-transition: display 0.15s allow-discrete;
+/* 与色板 300ms 的关闭宽限期对齐：过早收起会让面板在指针跨越按钮与面板之间时
+   失去布局盒、无法再被 hover 回来（#397/#399）。 */
+transition: display 0.3s allow-discrete;
 }
 #editingToolbarModalBar ~.canvas-controls{
   top: calc(var(--size-4-2) + 50px);
