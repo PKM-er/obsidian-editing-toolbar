@@ -649,12 +649,19 @@ export function relayoutToolbarOverflow(
     createMoremenu(app, plugin, bar as HTMLDivElement);
   } else if (!needsMore && moreMenu) {
     moreMenu.remove();
+    popover.setCssStyles({ visibility: "hidden", height: "0" });
     plugin.setIS_MORE_Button(false);
   }
 
-  // 与 generateMenu 相同的 cMenuWidth 同步逻辑
-  if (Math.abs(plugin.settings.cMenuWidth - Number(btnwidth)) > (btnwidth + 4)) {
-    plugin.settings.cMenuWidth = Number(btnwidth);
+  // 与 generateMenu 相同的 cMenuWidth 同步逻辑：
+  // 忽略空命令列表（btnwidth === 0），并避免非 top 工具栏覆盖 top 宽度缓存
+  const measuredWidth = Number(btnwidth);
+  if (
+    measuredWidth > 0 &&
+    (style === "top" || !plugin.isTopToolbarActive()) &&
+    Math.abs(plugin.settings.cMenuWidth - measuredWidth) > 4
+  ) {
+    plugin.settings.cMenuWidth = measuredWidth;
     window.setTimeout(() => {
       void plugin.saveSettings();
     }, 100);
@@ -2192,8 +2199,13 @@ export function editingToolbarPopover(
       if (effectiveStyle !== "top" || !hostDocument) {
         relayoutToolbarOverflow(app, plugin, effectiveStyle, targetDocument);
       }
-      if (Math.abs(plugin.settings.cMenuWidth - Number(btnwidth)) > (btnwidth + 4)) {
-        plugin.settings.cMenuWidth = Number(btnwidth);
+      const measuredWidth = Number(btnwidth);
+      if (
+        measuredWidth > 0 &&
+        (effectiveStyle === "top" || !plugin.isTopToolbarActive()) &&
+        Math.abs(plugin.settings.cMenuWidth - measuredWidth) > 4
+      ) {
+        plugin.settings.cMenuWidth = measuredWidth;
         window.setTimeout(() => {
           void plugin.saveSettings();
         }, 100);
