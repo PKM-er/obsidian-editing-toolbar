@@ -141,6 +141,7 @@ export default class editingToolbarPlugin extends Plugin {
 
   // resize 防抖：只保留最后一次调度的重排/重建
   private resizeRelayoutTimer: number | null = null;
+  private relayoutRafId: number | null = null;
 
   // Obsidian 1.15.x 启动时先展示工作区，启动完成才移除 .app-container 上的
   // mod-starting 类。在这个窗口里创建流内工具栏会被用户看到并扰动布局（issue #376），
@@ -792,6 +793,10 @@ this.app.workspace.onLayoutReady(async () => {
       window.clearTimeout(this.resizeRelayoutTimer);
       this.resizeRelayoutTimer = null;
     }
+    if (this.relayoutRafId !== null) {
+      window.cancelAnimationFrame(this.relayoutRafId);
+      this.relayoutRafId = null;
+    }
 
     // 取消启动揭示阶段推迟的工具栏创建
     if (this.startupRevealFallbackTimer !== null) {
@@ -995,11 +1000,15 @@ this.app.workspace.onLayoutReady(async () => {
       }
     }
 
-    // 刚创建过工具栏时，下一帧用实际渲染宽度复核一次溢出分割：
-    // 创建瞬间与揭示后的首次稳定布局之间可能有微小漂移（侧边栏动画等），
-    // 提前收敛，避免个别按钮短暂挤在主栏尾部（issue #376）。
-    if (createdAnyToolbar) {
-      window.requestAnimationFrame(() => {
+    // 刚创建过工具栏，或切回已有顶部工具栏的标签页 / 工作区布局变化时，下一帧用实际渲染宽度
+    // 复核一次溢出分割：顶部工具栏按标签页独立挂载，旧标签页可能停留在窄窗口或侧边栏展开时的
+    // 过期折叠状态；分割点不变时 relayoutToolbarOverflow 不会触发 DOM 改动。
+    if (createdAnyToolbar || topEnabled) {
+      if (this.relayoutRafId !== null) {
+        window.cancelAnimationFrame(this.relayoutRafId);
+      }
+      this.relayoutRafId = window.requestAnimationFrame(() => {
+        this.relayoutRafId = null;
         this.getEnabledToolbarStyles().forEach((styleKey) => {
           relayoutToolbarOverflow(this.app, this, styleKey);
         });
@@ -1029,37 +1038,32 @@ this.app.workspace.onLayoutReady(async () => {
       return false;
     }
 
-    const leafwidth = this.app.workspace.getActiveViewOfType(MarkdownView)?.leaf?.width ?? 0;
+    const leafwidth =
+      (view as { leaf?: { width?: number } } | null)?.leaf?.width ??
+      this.app.workspace.getActiveViewOfType(MarkdownView)?.leaf?.width ??
+      0;
     if (leafwidth <= 0 || this.Leaf_Width === leafwidth) {
       return false;
     }
 
     this.Leaf_Width = leafwidth;
 
-    if (this.settings.cMenuWidth && leafwidth) {
-      const diff = leafwidth - this.settings.cMenuWidth;
-
-      // Same guard as before: don't rebuild if the configured width still fits
-      if (diff < 78 && leafwidth > this.settings.cMenuWidth) {
-        return;
-      }
-
-      // resize 事件会连发多次，只保留最后一次调度
-      if (this.resizeRelayoutTimer) {
-        window.clearTimeout(this.resizeRelayoutTimer);
-      }
-      this.resizeRelayoutTimer = window.setTimeout(() => {
-        this.resizeRelayoutTimer = null;
-        // 优先做轻量重排：只移动溢出按钮，不销毁重建工具栏（避免闪烁与重复创建）；
-        // 任一样式结构不完整时回退到完整重建
-        const styles = this.getEnabledToolbarStyles();
-        const allRelayouted = styles.every((style) => relayoutToolbarOverflow(this.app, this, style));
-        if (!allRelayouted) {
-          resetToolbar(this);
-          editingToolbarPopover(this.app, this);
-        }
-      }, 200);
+    // resize 事件会连发多次，只保留最后一次调度；
+    // relayoutToolbarOverflow 在溢出分割点未变时不会修改 DOM，无需依赖 cMenuWidth 门控
+    if (this.resizeRelayoutTimer) {
+      window.clearTimeout(this.resizeRelayoutTimer);
     }
+    this.resizeRelayoutTimer = window.setTimeout(() => {
+      this.resizeRelayoutTimer = null;
+      // 优先做轻量重排：只移动溢出按钮，不销毁重建工具栏（避免闪烁与重复创建）；
+      // 任一样式结构不完整时回退到完整重建
+      const styles = this.getEnabledToolbarStyles();
+      const allRelayouted = styles.every((style) => relayoutToolbarOverflow(this.app, this, style));
+      if (!allRelayouted) {
+        resetToolbar(this);
+        editingToolbarPopover(this.app, this);
+      }
+    }, 200);
 
     return true;
   };
@@ -1867,7 +1871,7 @@ updateCurrentCommands(commands: Command[], style?: string): void {
   // Top toolbar is considered active if:
   // - explicit multi-toolbar toggle is on, or
   // - no explicit toggles are used and positionStyle is "top" (legacy behaviour)
-  private isTopToolbarActive(): boolean {
+  public isTopToolbarActive(): boolean {
     if (this.settings.enableTopToolbar) {
       return true;
     }
