@@ -56,7 +56,7 @@ export class UpdateNoticeModal extends Modal {
     for (let i = 0; i < changelogFiles.length; i++) {
       try {
         const response = await request({
-          url: `https://raw.githubusercontent.com/PKM-er/obsidian-editing-toolbar/master/${changelogFiles[i]}`,
+          url: `https://raw.githubusercontent.com/gervasiodbjr/obsidian-editing-toolbar/master/${changelogFiles[i]}`,
           method: "GET",
         });
 
@@ -70,7 +70,7 @@ export class UpdateNoticeModal extends Modal {
         // 语言对应的 changelog 加载失败时回退到下一个（最终中文版），
         // 全部失败才显示错误提示
         if (i < changelogFiles.length - 1) continue;
-        this.changelogContent = `### Unable to load the changelog\n\nPlease [open the latest changelog here](https://github.com/PKM-er/obsidian-editing-toolbar/blob/master/CHANGELOG.md).`;
+        this.changelogContent = `### Unable to load the changelog\n\nPlease [open the latest changelog here](https://github.com/gervasiodbjr/obsidian-editing-toolbar/blob/master/CHANGELOG.md).`;
       }
     }
 
@@ -418,7 +418,7 @@ export class UpdateNoticeModal extends Modal {
             ? "CHANGELOG.md"
             : "CHANGELOG-en.md";
           window.open(
-            `https://github.com/PKM-er/obsidian-editing-toolbar/blob/master/${changelogFile}`,
+            `https://github.com/gervasiodbjr/obsidian-editing-toolbar/blob/master/${changelogFile}`,
             "_blank"
           );
         })

@@ -21,6 +21,7 @@ import { ButtonComponent } from "obsidian";
 import { ConfirmModal } from "src/modals/ConfirmModal";
 import { createDefaultFrontmatterPromptSettings, getDefaultCustomPromptTemplates, PKMER_MODEL_OPTIONS, resolvePKMerModelForScene } from "src/ai/types";
 import type { CustomModelApiFormat, CustomPromptTemplate } from "src/ai/types";
+import { OPENROUTER_BASE_URL } from "src/ai/types";
 import { AIUrlHelper } from "src/ai/urlValidation";
 import { getAIErrorMessage } from "src/ai/errorHandling";
 import { getPKMerAIEntryUrl, getPKMerAIQuotaUrl } from "src/ai/pkmerWeb";
@@ -838,7 +839,8 @@ export class editingToolbarSettingTab extends PluginSettingTab {
   }
 
   private async refreshCustomOpenAIModels(): Promise<void> {
-    const baseUrl = this.plugin.settings.ai.customModel.baseUrl.trim();
+    const { apiFormat, baseUrl: configuredUrl } = this.plugin.settings.ai.customModel;
+    const baseUrl = apiFormat === 'openrouter' ? OPENROUTER_BASE_URL : configuredUrl.trim();
 
     try {
       const models = await this.plugin.aiManager.listCustomOpenAIModels();
@@ -3603,7 +3605,7 @@ export class editingToolbarSettingTab extends PluginSettingTab {
       });
       const customBody = createCard({
         title: t('Custom Model (Optional)'),
-        desc: t('Custom model is used automatically when PKMer AI is unavailable.'),
+        desc: t('When enabled, AI requests go only to your custom model, never to PKMer AI.'),
         toggle: {
           value: this.plugin.settings.ai.enableCustomModel,
           onChange: async (value) => {  // eslint-disable-line @typescript-eslint/no-misused-promises -- intentional
@@ -3618,7 +3620,10 @@ export class editingToolbarSettingTab extends PluginSettingTab {
         const customApiFormat = (this.plugin.settings.ai.customModel.apiFormat ?? 'openai-compatible');
         const isOllamaFormat = customApiFormat === 'ollama';
         const isGeminiFormat = customApiFormat === 'gemini';
-        const customModelBaseUrl = this.plugin.settings.ai.customModel.baseUrl.trim();
+        const isOpenRouterFormat = customApiFormat === 'openrouter';
+        const customModelBaseUrl = isOpenRouterFormat
+          ? OPENROUTER_BASE_URL
+          : this.plugin.settings.ai.customModel.baseUrl.trim();
         const cachedOllamaModels = isOllamaFormat && this.cachedCustomOllamaModelsBaseUrl === customModelBaseUrl
           ? this.cachedCustomOllamaModels
           : [];
@@ -3630,7 +3635,9 @@ export class editingToolbarSettingTab extends PluginSettingTab {
             ? t('Stored securely in Obsidian secret storage.')
             : t('Will be stored securely in Obsidian secret storage.'))
           : t('Current Obsidian version does not support secure secret storage.');
-        const apiKeyDesc = `${isGeminiFormat
+        const apiKeyDesc = `${isOpenRouterFormat
+          ? t('Required. Create a key at openrouter.ai/keys.')
+          : isGeminiFormat
           ? t('Required for the native Gemini API.')
           : t('Optional. Leave empty unless your server requires authentication.')} ${secureStorageDesc}`.trim();
 
@@ -3640,6 +3647,7 @@ export class editingToolbarSettingTab extends PluginSettingTab {
           .addDropdown((dropdown) => {
             dropdown
               .addOption('openai-compatible', t('OpenAI-compatible'))
+              .addOption('openrouter', 'OpenRouter')
               .addOption('gemini', t('Gemini'))
               .addOption('ollama', t('Ollama'))
               .setValue(customApiFormat)
@@ -3650,26 +3658,28 @@ export class editingToolbarSettingTab extends PluginSettingTab {
               });
           });
 
-        new Setting(customBody)
-          .setName(t('Custom API Base URL'))
-          .setDesc(isOllamaFormat
-            ? t('Native Ollama endpoint. The root URL, /api, /api/chat, or /api/generate are all supported.')
-            : isGeminiFormat
-              ? t('Gemini API base URL. Example: https://generativelanguage.googleapis.com/v1beta')
-              : `${t('OpenAI-compatible endpoint for your own provider.')} ${t('DeepSeek example: https://api.deepseek.com')} ${t('For DeepSeek, do not append /anthropic in OpenAI-compatible mode.')}`)
-          .addText((text) => {
-            const placeholder = isOllamaFormat
-              ? 'http://127.0.0.1:11434'
+        if (!isOpenRouterFormat) {
+          new Setting(customBody)
+            .setName(t('Custom API Base URL'))
+            .setDesc(isOllamaFormat
+              ? t('Native Ollama endpoint. The root URL, /api, /api/chat, or /api/generate are all supported.')
               : isGeminiFormat
-                ? 'https://generativelanguage.googleapis.com/v1beta'
-                : 'https://api.deepseek.com';
-            text.setPlaceholder(placeholder).setValue(this.plugin.settings.ai.customModel.baseUrl).onChange(async (value) => {
-              this.plugin.settings.ai.customModel.baseUrl = value.trim();
-              await this.plugin.saveSettings();
-              this.updateUrlValidationNote(customBody, value.trim(), customApiFormat);
+                ? t('Gemini API base URL. Example: https://generativelanguage.googleapis.com/v1beta')
+                : `${t('OpenAI-compatible endpoint for your own provider.')} ${t('DeepSeek example: https://api.deepseek.com')} ${t('For DeepSeek, do not append /anthropic in OpenAI-compatible mode.')}`)
+            .addText((text) => {
+              const placeholder = isOllamaFormat
+                ? 'http://127.0.0.1:11434'
+                : isGeminiFormat
+                  ? 'https://generativelanguage.googleapis.com/v1beta'
+                  : 'https://api.deepseek.com';
+              text.setPlaceholder(placeholder).setValue(this.plugin.settings.ai.customModel.baseUrl).onChange(async (value) => {
+                this.plugin.settings.ai.customModel.baseUrl = value.trim();
+                await this.plugin.saveSettings();
+                this.updateUrlValidationNote(customBody, value.trim(), customApiFormat);
+              });
+              window.setTimeout(() => this.updateUrlValidationNote(customBody, customModelBaseUrl, customApiFormat), 50);
             });
-            window.setTimeout(() => this.updateUrlValidationNote(customBody, customModelBaseUrl, customApiFormat), 50);
-          });
+        }
 
         if (!isOllamaFormat) {
           const cachedModels = isGeminiFormat
@@ -3738,13 +3748,17 @@ export class editingToolbarSettingTab extends PluginSettingTab {
             ? t('Gemini model example: gemini-2.5-flash')
             : isOllamaFormat
               ? t('Model identifier used for inline completion and rewrite requests.')
+              : isOpenRouterFormat
+                ? t('OpenRouter model ID in the provider/model form.')
               : t('DeepSeek models: deepseek-v4-flash or deepseek-v4-pro'))
           .addText((text) => {
             const placeholder = isOllamaFormat
               ? 'qwen2.5:7b'
               : isGeminiFormat
                 ? 'gemini-2.5-flash'
-                : 'deepseek-v4-flash';
+                : isOpenRouterFormat
+                  ? 'provider/model'
+                  : 'deepseek-v4-flash';
             text.setPlaceholder(placeholder).setValue(this.plugin.settings.ai.customModel.model).onChange(async (value) => {
               this.plugin.settings.ai.customModel.model = value.trim();
               await this.plugin.saveSettings();
@@ -3798,7 +3812,7 @@ export class editingToolbarSettingTab extends PluginSettingTab {
             text.inputEl.type = 'password';
             text.setPlaceholder(this.plugin.aiManager.hasCustomModelApiKey()
               ? t('Stored securely')
-              : isGeminiFormat ? t('Required') : t('Optional'))
+              : isGeminiFormat || isOpenRouterFormat ? t('Required') : t('Optional'))
             text.setValue('').onChange(async (value) => {
               if (value.trim()) {
                 this.plugin.aiManager.saveCustomModelApiKey(value);

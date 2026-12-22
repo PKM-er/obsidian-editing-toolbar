@@ -1,20 +1,18 @@
 import { Editor,Command,MarkdownView } from "obsidian";
 import { syntaxTree } from '@codemirror/language';
+import { sanitizeHtml } from './sanitizeHtml';
 export async function wait(delay: number) {
   return new Promise((resolve) => window.setTimeout(resolve, delay));
 }
 
 /**
- * Safely set innerHTML on an element. Only use with trusted static HTML strings
- * that contain no user-supplied content. This wrapper centralizes DOM writes
- * for review and audit.
+ * Set the markup of an element. The HTML is filtered through an allowlist,
+ * so it is safe for icons that come from imported configurations.
+ * This wrapper centralizes DOM writes for review and audit.
  */
 export function safeSetInnerHTML(el: HTMLElement, html: string): void {
-  // 仅用于可信的静态模板字符串。用 DOMParser 解析后移入节点：
-  // 解析结果处于惰性文档中，不会加载图片/脚本等外部资源，比直接写 innerHTML 更安全。
-  const parsed = new DOMParser().parseFromString(html, "text/html");
   el.textContent = "";
-  for (const node of Array.from(parsed.body.childNodes)) {
+  for (const node of sanitizeHtml(html)) {
     el.appendChild(el.ownerDocument.adoptNode(node));
   }
 }

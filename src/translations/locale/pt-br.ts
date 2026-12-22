@@ -414,4 +414,9 @@ export default {
 "Vertical Split": "Divisão Vertical",
 'PKMer login has expired or is invalid. Please log in to PKMer again in Settings → AI.': 'O login do PKMer expirou ou é inválido. Faça login novamente no PKMer em Configurações → AI.',
 'Failed to start login callback server. The port may be in use. Please close other Obsidian windows and try again.': 'Falha ao iniciar o servidor de callback de login. A porta pode estar em uso. Feche outras janelas do Obsidian e tente novamente.',
+  'When enabled, AI requests go only to your custom model, never to PKMer AI.': 'Quando ativado, as requisições de IA vão apenas para o seu modelo, nunca para o PKMer AI.',
+  'Custom model is incomplete. Finish its settings, or turn it off to use PKMer AI.': 'O modelo próprio está incompleto. Termine a configuração ou desative-o para usar o PKMer AI.',
+  'AI request failed with status 402 (Payment Required). Your account has insufficient credits.': 'A requisição de IA falhou com status 402 (Pagamento necessário). Sua conta não tem créditos suficientes.',
+  'Required. Create a key at openrouter.ai/keys.': 'Obrigatória. Crie uma chave em openrouter.ai/keys.',
+  'OpenRouter model ID in the provider/model form.': 'ID do modelo no OpenRouter, no formato provedor/modelo.',
 };

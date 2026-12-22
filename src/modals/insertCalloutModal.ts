@@ -1,3 +1,4 @@
+import { safeSetInnerHTML } from "src/util/util";
 import { Modal, Setting, setIcon, DropdownComponent, Platform } from "obsidian";
 import editingToolbarPlugin from "src/plugin/main";
 import { t } from "src/translations/helper";
@@ -252,9 +253,8 @@ export class InsertCalloutModal extends Modal {
             if (typeInfo.isAdmonition) {
                 const adIcon = typeInfo.icon as AdmonitionIconDefinition;
                 if (adIcon.type === 'custom' && adIcon.svg) {
-                    // Admonition custom SVG icon — parse via DOMParser to avoid unsanitized innerHTML
-                    const svgDoc = new DOMParser().parseFromString(adIcon.svg, 'image/svg+xml');
-                    iconContainer.appendChild(svgDoc.documentElement);
+                    // Admonition custom SVG icon, filtered like every other icon
+                    safeSetInnerHTML(iconContainer, adIcon.svg);
                     const svgEl = iconContainer.querySelector('svg');
                     if (svgEl) {
                         svgEl.style.fill = typeInfo.color; // Set fill color for custom SVG

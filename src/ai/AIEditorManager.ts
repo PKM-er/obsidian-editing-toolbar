@@ -221,37 +221,27 @@ export class AIEditorManager {
   }
 
   async getToolbarRouteState(): Promise<"pkmer" | "custom" | "unavailable"> {
-    const pkmerAvailable = await this.isPKMerAvailable();
-    if (pkmerAvailable) {
-      return "pkmer";
+    if (this.plugin.settings.ai.enableCustomModel) {
+      return this.aiService.hasCustomProviderConfigured() ? "custom" : "unavailable";
     }
 
-    if (this.aiService.hasCustomProviderConfigured()) {
-      return "custom";
-    }
-
-    return "unavailable";
+    return (await this.isPKMerAvailable()) ? "pkmer" : "unavailable";
   }
 
   async getProviderRouteStatusText(): Promise<string> {
     try {
-      const pkmerAvailable = await this.isPKMerAvailable();
-      const customAvailable = this.aiService.hasCustomProviderConfigured();
+      const route = await this.getToolbarRouteState();
 
-      if (pkmerAvailable && customAvailable) {
-        return t("Current route: PKMer AI. If unavailable, it falls back to your custom model.");
-      }
-
-      if (pkmerAvailable) {
-        return t("Current route: PKMer AI.");
-      }
-
-      if (customAvailable) {
+      if (route === "custom") {
         return t("Current route: Custom model.");
       }
 
+      if (route === "pkmer") {
+        return t("Current route: PKMer AI.");
+      }
+
       if (this.plugin.settings.ai.enableCustomModel) {
-        return t("No provider available. Log in to PKMer or complete the custom model settings.");
+        return t("Custom model is incomplete. Finish its settings, or turn it off to use PKMer AI.");
       }
 
       return t("No provider available. Log in to PKMer to enable AI.");

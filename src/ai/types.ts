@@ -95,7 +95,9 @@ export interface CustomModelSettings {
   temperature: number;
 }
 
-export type CustomModelApiFormat = "openai-compatible" | "ollama" | "gemini";
+export type CustomModelApiFormat = "openai-compatible" | "openrouter" | "ollama" | "gemini";
+
+export const OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1";
 
 export type PKMerModelRoutingMode = "smart" | "manual";
 export type PKMerModelScene = "completion" | "rewrite" | "reasoning" | "artifact";

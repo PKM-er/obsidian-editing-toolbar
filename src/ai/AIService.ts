@@ -3,6 +3,7 @@ import type EditingToolbarPlugin from "src/plugin/main";
 import { t } from "src/translations/helper";
 import { AIUserNoticeError, getAIErrorMessage, getRequestErrorStatus } from "./errorHandling";
 import { resolvePKMerModelForScene } from "./types";
+import { OPENROUTER_BASE_URL } from "./types";
 import type { CompletionParams, IAIService, PKMerModelScene, RewriteArtifactKind, RewriteInstruction, RewriteParams } from "./types";
 import type { CustomModelApiFormat } from "./types";
 import { PKMerAuthService } from "./PKMerAuthService";
@@ -25,6 +26,7 @@ interface CustomProviderValidationResult {
 interface ChatCompletionOptions {
   maxTokens?: number;
   pkmerScene?: PKMerModelScene;
+  keepReasoning?: boolean;
 }
 
 interface ChatCompletionResult {
@@ -126,7 +128,8 @@ export class ToolbarAIService implements IAIService {
   }
 
   async listCustomOpenAIModels(): Promise<string[]> {
-    const provider = this.getCustomProviderForModelListing("openai-compatible");
+    const format = this.plugin.settings.ai.customModel.apiFormat === "openrouter" ? "openrouter" : "openai-compatible";
+    const provider = this.getCustomProviderForModelListing(format);
     if (!provider) {
       throw new Error("OpenAI-compatible custom model settings are not enabled.");
     }
@@ -283,6 +286,19 @@ export class ToolbarAIService implements IAIService {
       } catch (error) {
         lastError = error;
 
+        // Some OpenRouter models cannot disable reasoning and reject the request.
+        // Retry once with their default and without the small token limit.
+        if (
+          !options.keepReasoning
+          && provider.apiFormat === "openrouter"
+          && getRequestErrorStatus(error) === 400
+          && /reasoning/i.test(getAIErrorMessage(error))
+        ) {
+          options = { ...options, keepReasoning: true, maxTokens: undefined };
+          index -= 1;
+          continue;
+        }
+
         // PKMer 401: token may have expired mid-session — try refresh + retry once
         if (
           !retried401
@@ -328,6 +344,16 @@ export class ToolbarAIService implements IAIService {
     });
 
     if (response.status >= 200 && response.status < 300) {
+      // OpenRouter can report upstream failures inside a 200 response.
+      if (provider.apiFormat === "openrouter") {
+        const payload = response.json;
+        const failure = payload?.error ?? payload?.choices?.[0]?.error;
+        if (failure) {
+          throw Object.assign(new Error(String(failure.message ?? "OpenRouter request failed")), {
+            status: typeof failure.code === "number" ? failure.code : 502,
+          });
+        }
+      }
       return response;
     }
 
@@ -348,12 +374,16 @@ export class ToolbarAIService implements IAIService {
       return this.buildGeminiRequestBody(provider, messages, options);
     }
 
+    // Completion budgets are tiny (48-192 tokens) and reasoning tokens count against them.
+    const skipReasoning = provider.apiFormat === "openrouter" && options.pkmerScene === "completion" && !options.keepReasoning;
+
     return {
       model: provider.model,
       temperature: provider.temperature,
       max_tokens: options.maxTokens,
       stream: false,
       messages,
+      reasoning: skipReasoning ? { effort: "none" } : undefined,
     };
   }
 
@@ -427,14 +457,19 @@ export class ToolbarAIService implements IAIService {
   }
 
   private async resolveProvider(scene: PKMerModelScene = "rewrite"): Promise<ResolvedProvider> {
+    // Enabling a custom model is an explicit choice about where note content goes,
+    // so PKMer is never used as a primary or fallback route while it is on.
+    if (this.plugin.settings.ai.enableCustomModel) {
+      const validation = this.getCustomProviderValidation();
+      if (validation.provider) {
+        return validation.provider;
+      }
+      throw new Error(`Missing custom model settings: ${validation.missing.join(", ")}`);
+    }
+
     const pkmerProvider = await this.getPKMerProvider(scene);
     if (pkmerProvider) {
       return pkmerProvider;
-    }
-
-    const customProvider = this.getCustomProviderValidation().provider;
-    if (customProvider) {
-      return customProvider;
     }
 
     throw new Error("No AI provider is configured. Please log in to PKMer or fill in custom model settings.");
@@ -467,13 +502,15 @@ export class ToolbarAIService implements IAIService {
     const customApiFormat = custom.apiFormat ?? "openai-compatible";
     const missing: string[] = [];
 
-    if (!custom.baseUrl.trim()) {
+    const baseUrl = customApiFormat === "openrouter" ? OPENROUTER_BASE_URL : custom.baseUrl.trim();
+
+    if (!baseUrl) {
       missing.push("baseUrl");
     }
     if (!custom.model.trim()) {
       missing.push("model");
     }
-    if (customApiFormat === "gemini" && !customApiKey) {
+    if ((customApiFormat === "gemini" || customApiFormat === "openrouter") && !customApiKey) {
       missing.push("apiKey");
     }
 
@@ -485,7 +522,7 @@ export class ToolbarAIService implements IAIService {
       provider: {
         kind: "custom",
         apiFormat: customApiFormat,
-        baseUrl: custom.baseUrl.trim(),
+        baseUrl,
         apiKey: customApiKey,
         model: custom.model.trim(),
         temperature: custom.temperature,
@@ -499,7 +536,8 @@ export class ToolbarAIService implements IAIService {
     const custom = this.plugin.settings.ai.customModel;
     const configuredFormat = custom.apiFormat ?? "openai-compatible";
     const apiKey = this.authService.customModelApiKey.trim();
-    if (configuredFormat !== apiFormat || !custom.baseUrl.trim()) return null;
+    const baseUrl = apiFormat === "openrouter" ? OPENROUTER_BASE_URL : custom.baseUrl.trim();
+    if (configuredFormat !== apiFormat || !baseUrl) return null;
     if (apiFormat === "gemini" && !apiKey) {
       throw new Error(t("Gemini API key is required."));
     }
@@ -507,7 +545,7 @@ export class ToolbarAIService implements IAIService {
     return {
       kind: "custom",
       apiFormat,
-      baseUrl: custom.baseUrl.trim(),
+      baseUrl,
       apiKey,
       model: custom.model.trim(),
       temperature: custom.temperature,
@@ -784,6 +822,11 @@ export class ToolbarAIService implements IAIService {
     }
 
     const status = getRequestErrorStatus(error);
+    if (status === 402) {
+      throw new AIUserNoticeError(
+        t("AI request failed with status 402 (Payment Required). Your account has insufficient credits."),
+      );
+    }
     if (status === 401) {
       throw new AIUserNoticeError(
         t("AI request failed with status 401 (Unauthorized). Your API key is missing or invalid. Please check your API key in Settings → AI → Custom Model."),

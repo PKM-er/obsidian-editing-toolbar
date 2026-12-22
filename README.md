@@ -113,7 +113,7 @@ This plugin may make network requests in the following scenarios. All requests a
 
 | Feature | Endpoint | Data sent | Purpose |
 |---------|----------|-----------|---------|
-| AI assist / rewrite / inline completion | User-configured AI API endpoint (OpenAI, DeepSeek, Gemini, Ollama, etc.) | Selected note text, custom prompt, frontmatter properties | Send text to your chosen LLM for AI-assisted editing |
+| AI assist / rewrite / inline completion | User-configured AI API endpoint (OpenAI, OpenRouter, DeepSeek, Gemini, Ollama, etc.) | Selected note text, custom prompt, frontmatter properties | Send text to your chosen LLM for AI-assisted editing |
 | PKMer sync (optional) | `api.pkmer.cn` | Toolbar settings JSON, OAuth token (base64url-encoded JWT for authentication) | Sync toolbar configuration across devices |
 
 **What is NOT sent:** The plugin does not transmit your vault contents, filenames, or personal data to any server controlled by the plugin author. AI requests go directly to the endpoint **you** configure in settings.

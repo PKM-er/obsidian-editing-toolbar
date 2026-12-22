@@ -607,7 +607,6 @@ export default {
   "PKMer AI is ready. You can use AI now and check your quota here.": "PKMer AI готов. Теперь вы можете использовать AI и проверять лимит здесь.",
   "PKMer managed defaults are used automatically after sign-in.": "После входа автоматически используются стандартные настройки PKMer.",
   "Checking current AI route...": "Проверка текущего AI-маршрута...",
-  "Current route: PKMer AI. If unavailable, it falls back to your custom model.": "Текущий маршрут: PKMer AI. Если он недоступен, будет использована ваша пользовательская модель.",
   "Current route: PKMer AI.": "Текущий маршрут: PKMer AI.",
   "Current route: Custom model.": "Текущий маршрут: Пользовательская модель.",
   "No provider available. Log in to PKMer or complete the custom model settings.": "Нет доступного провайдера. Войдите в PKMer или завершите настройку пользовательской модели.",
@@ -638,7 +637,6 @@ export default {
   "Inline completion": "Встроенное дополнение",
   "Configure inline completion and rewrite after your AI provider is ready.": "Настройте встроенное дополнение и переписывание после подготовки AI-провайдера.",
   "Custom Model (Optional)": "Пользовательская модель (необязательно)",
-  "Custom model is used automatically when PKMer AI is unavailable.": "Пользовательская модель будет автоматически использоваться, если PKMer AI недоступен.",
   "Enable Custom Model": "Включить пользовательскую модель",
   "Use your own OpenAI-compatible provider as a fallback.": "Использовать собственного OpenAI-совместимого провайдера в качестве резервного варианта.",
   "Custom API Format": "Формат пользовательского API",
@@ -965,5 +963,10 @@ export default {
 
   "Reset Default Templates": "Сбросить шаблоны по умолчанию",
   "Replace all custom prompt templates with the defaults for the current language? This cannot be undone.": "Заменить все пользовательские шаблоны подсказок шаблонами по умолчанию для текущего языка? Это действие нельзя отменить.",
-  "Custom prompt templates reset to current language defaults.": "Шаблоны пользовательских подсказок сброшены к значениям по умолчанию для текущего языка."
+  "Custom prompt templates reset to current language defaults.": "Шаблоны пользовательских подсказок сброшены к значениям по умолчанию для текущего языка.",
+  'When enabled, AI requests go only to your custom model, never to PKMer AI.': 'Если включено, ИИ-запросы отправляются только в вашу модель и никогда в PKMer AI.',
+  'Custom model is incomplete. Finish its settings, or turn it off to use PKMer AI.': 'Настройки своей модели не заполнены. Заполните их или отключите её, чтобы использовать PKMer AI.',
+  'AI request failed with status 402 (Payment Required). Your account has insufficient credits.': 'Запрос ИИ завершился со статусом 402 (требуется оплата). На счёте недостаточно средств.',
+  'Required. Create a key at openrouter.ai/keys.': 'Обязательно. Создайте ключ на openrouter.ai/keys.',
+  'OpenRouter model ID in the provider/model form.': 'ID модели OpenRouter в формате provider/model.',
 };
